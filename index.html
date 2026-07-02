@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gem Brawl — Roster & Modes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: radial-gradient(circle at 50% 25%, #2a1b4a 0%, #100819 75%);
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    color: #fff;
+    overflow: hidden;
+  }
+  #app { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  #hud {
+    display: flex; gap: 22px; align-items: center; font-weight: bold; font-size: 17px;
+    min-height: 24px;
+  }
+  .stat { display: flex; align-items: center; gap: 6px; }
+  .gem { color: #2ee6d6; } .star { color: #ffd23f; } .pink { color: #ff3d9a; } .red { color:#ff5b5b;}
+  canvas {
+    background: #1c1233; border: 4px solid #4a2f7a; border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55), inset 0 0 60px rgba(0,0,0,0.45);
+    touch-action: none; cursor: crosshair;
+  }
+  /* Screens */
+  .screen {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(8,4,16,0.9); text-align: center; gap: 16px; padding: 24px;
+  }
+  .hidden { display: none !important; }
+  h1 { font-size: 52px; color: #ffd23f; text-shadow: 0 4px 0 #b8860b, 0 0 24px rgba(255,210,63,.6); letter-spacing: 2px; }
+  h2 { font-size: 26px; color: #2ee6d6; margin-bottom: 4px; }
+  p.tip { font-size: 14px; opacity: .8; max-width: 560px; line-height: 1.6; }
+  .keys { color: #2ee6d6; font-weight: bold; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 920px; }
+  #cards { max-height: 74vh; overflow-y: auto; padding: 6px 10px; }
+  #cards::-webkit-scrollbar { width: 8px; }
+  #cards::-webkit-scrollbar-thumb { background: #4a2f7a; border-radius: 4px; }
+  .card {
+    width: 138px; background: linear-gradient(180deg,#33235c,#241640);
+    border: 3px solid #4a2f7a; border-radius: 14px; padding: 8px 10px 12px; cursor: pointer;
+    transition: transform .1s, border-color .1s, box-shadow .1s; text-align: center;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  .card.sel { box-shadow: 0 0 0 2px #2ee6d6, 0 8px 22px rgba(0,0,0,.5); }
+  .rarity { font-size: 10px; font-weight: bold; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 4px; }
+  .avatar { width: 58px; height: 58px; margin: 2px auto 8px; border-radius: 50%; box-shadow: inset 0 -6px 10px rgba(0,0,0,.35); }
+  .cname { font-size: 17px; font-weight: bold; }
+  .crole { font-size: 11px; opacity: .8; margin: 2px 0 8px; min-height: 28px; }
+  .bars { font-size: 11px; text-align: left; line-height: 1.5; }
+  .bar { display: flex; align-items: center; gap: 4px; }
+  .bar span { width: 34px; opacity: .75; }
+  .bar i { height: 7px; border-radius: 4px; display: inline-block; }
+  button.big {
+    margin-top: 6px; padding: 13px 44px; font-size: 22px; font-weight: bold; font-family: inherit;
+    color: #20143c; background: linear-gradient(180deg,#ffe27a,#ffd23f); border: none; border-radius: 40px;
+    box-shadow: 0 6px 0 #b8860b, 0 8px 20px rgba(0,0,0,.4); cursor: pointer; transition: transform .08s, box-shadow .08s;
+  }
+  button.big:disabled { filter: grayscale(.6); cursor: not-allowed; opacity: .6; }
+  button.big:not(:disabled):active { transform: translateY(4px); box-shadow: 0 2px 0 #b8860b; }
+  .modebtn {
+    padding: 16px 22px; border-radius: 14px; border: 3px solid #4a2f7a; cursor: pointer;
+    background: linear-gradient(180deg,#33235c,#241640); width: 230px; text-align: left; transition: .1s;
+  }
+  .modebtn:hover { border-color: #ffd23f; transform: translateY(-3px); }
+  .modebtn b { font-size: 19px; color: #ffd23f; } .modebtn small { display:block; opacity:.8; margin-top:4px; line-height:1.4; }
+  .back { font-size: 14px; opacity: .7; cursor: pointer; text-decoration: underline; }
+  .room-player { display: flex; gap: 10px; align-items: center; padding: 6px 14px; margin: 3px 0; background: rgba(255,255,255,0.06); border-radius: 8px; font-size: 14px; }
+  .room-player.me { background: rgba(46,230,214,0.12); }
+  .rp-dot { font-size: 10px; } .me .rp-dot { color: #2ee6d6; }
+  .rp-brawler { opacity: .7; font-style: italic; }
+  .rp-ready { color: #6dff6d; font-weight: bold; }
+  #codeInput { outline: none; } #codeInput:focus { border-color: #ffd23f; }
+  #btnReady { transition: background .15s; }
+  .room-player .rp-name { font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud"></div>
+  <canvas id="game" width="900" height="620"></canvas>
+</div>
+
+<!-- TITLE -->
+<div id="titleScreen" class="screen">
+  <h1>GEM BRAWL</h1>
+  <p class="tip">A Brawl Stars–<i>inspired</i> arena brawler with original brawlers and modes.<br>
+    <span class="keys">WASD</span> move • <span class="keys">Mouse</span> aim •
+    <span class="keys">Click/Space</span> attack • <span class="keys">Shift</span> dash •
+    <span class="keys">Right-click</span> SUPER (when charged)</p>
+  <button class="big" id="toRoster">START</button>
+</div>
+
+<!-- ROSTER -->
+<div id="rosterScreen" class="screen hidden">
+  <h2>PICK YOUR BRAWLER</h2>
+  <div class="row" id="cards"></div>
+  <button class="big" id="toModes" disabled>NEXT →</button>
+  <div class="back" id="backTitle">← back</div>
+</div>
+
+<!-- MODES -->
+<div id="modeScreen" class="screen hidden">
+  <h2>CHOOSE A GAME MODE</h2>
+  <div class="row">
+    <div class="modebtn" data-mode="gem"><b>◆ Gem Grab</b><small>Collect 10 gems and hold them while the timer ticks down. Don't let them get away!</small></div>
+    <div class="modebtn" data-mode="showdown"><b>☠ Showdown</b><small>Last brawler standing. A poison cloud closes in — stay inside the safe zone.</small></div>
+    <div class="modebtn" data-mode="bounty"><b>★ Bounty</b><small>Defeat rivals to bank stars. Most stars before time runs out wins.</small></div>
+    <div class="modebtn" data-mode="knockout"><b>💀 Knockout</b><small>No respawns. Wipe out the entire enemy team to win the round.</small></div>
+    <div class="modebtn" data-mode="hotzone"><b>⬡ Hot Zone</b><small>Stand in the glowing zone to charge your meter. First team to 100% wins.</small></div>
+    <div class="modebtn" data-mode="heist"><b>🏦 Heist</b><small>Smash the enemy safe while defending your own. Most safe damage wins.</small></div>
+    <div class="modebtn" data-mode="brawlball"><b>⚽ Brawl Ball</b><small>Push the ball into the enemy goal. First team to score 2 goals wins.</small></div>
+    <div class="modebtn" data-mode="multi"><b>🌐 Multiplayer</b><small>Challenge friends online! Create or join a room, pick brawlers, free-for-all showdown.</small></div>
+  </div>
+  <div class="back" id="backRoster">← back</div>
+</div>
+
+<!-- RESULT -->
+<div id="resultScreen" class="screen hidden">
+  <h1 id="resultTitle">VICTORY</h1>
+  <p class="tip" id="resultText"></p>
+  <button class="big" id="playAgain">PLAY AGAIN</button>
+  <div class="back" id="backMenu">← main menu</div>
+</div>
+
+<!-- MULTIPLAYER LOBBY -->
+<div id="lobbyScreen" class="screen hidden">
+  <h2>MULTIPLAYER LOBBY</h2>
+  <div id="lobbyCreate">
+    <p class="tip">Create a room and share the code with a friend.</p>
+    <button class="big" id="btnCreate">CREATE ROOM</button>
+    <div style="margin-top:18px;font-size:15px;">
+      or <span class="keys" style="cursor:pointer" id="showJoin">join an existing room →</span>
+    </div>
+  </div>
+  <div id="lobbyJoin" class="hidden">
+    <p class="tip">Enter the 4-letter room code from your friend.</p>
+    <input id="codeInput" maxlength="4" placeholder="e.g. A7FK" style="font-size:28px;width:120px;text-align:center;text-transform:uppercase;font-family:inherit;border:2px solid #4a2f7a;border-radius:8px;background:#1c1233;color:#fff;padding:6px;">
+    <button class="big" id="btnJoin">JOIN ROOM</button>
+    <div style="margin-top:14px;"><span class="keys" style="cursor:pointer" id="showCreate">← back to create</span></div>
+  </div>
+  <div id="lobbyRoom" class="hidden">
+    <p class="tip">Room code: <b class="keys" id="roomCode" style="font-size:26px"></b></p>
+    <div id="roomPlayers" style="max-height:180px;overflow-y:auto;margin:8px 0;"></div>
+    <button class="big" id="btnStart" disabled>START MATCH</button>
+    <button class="big" id="btnReady">READY</button>
+    <div style="margin-top:14px;"><span class="back" id="leaveRoom">← leave room</span></div>
+  </div>
+  <div id="serverMsg" style="color:#ff5b5b;margin-top:8px;"></div>
+  <div class="back" id="backModes">← back to modes</div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const hud = document.getElementById("hud");
+const rand=(a,b)=>a+Math.random()*(b-a);
+const d2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// ---------- ROSTER ----------
+// kind: shotgun | sniper | melee | thrower | rapid
+// rarity: Starting | Rare | SuperRare | Epic | Mythic | Legendary
+// regen: HP healed per second when out of combat (varies per brawler)
+const RARITY = {
+  Starting:   { label:"Starting Brawler", color:"#c9c9c9" },
+  Rare:       { label:"Rare",             color:"#5fe06a" },
+  SuperRare:  { label:"Super Rare",       color:"#4aa8ff" },
+  Epic:       { label:"Epic",             color:"#c06bff" },
+  Mythic:     { label:"Mythic",           color:"#ff5b7a" },
+  Legendary:  { label:"Legendary",        color:"#ffd23f" },
+};
+const ROSTER = [
+  { id:"shelly", name:"Shelly", role:"Shotgun • close-range bruiser", color:"#ff7b3d",
+    rarity:"Starting", regen:14, hp:130, speed:3.1, kind:"shotgun", range:230, reload:26, dmg:1.0, pellets:5, spread:0.42,
+    superName:"Boom Dash", superDesc:"Dash forward and unleash a huge spread blast." },
+  { id:"nita", name:"Nita", role:"Rapid • bear summoner", color:"#ffae4d",
+    rarity:"Rare", regen:16, hp:130, speed:3.2, kind:"rapid", range:300, reload:12, dmg:1.1, pellets:1, spread:0.04,
+    superName:"Bruce", superDesc:"Unleash a burst of shockwave shots all around." },
+  { id:"colt", name:"Colt", role:"Rapid • dual pistols", color:"#ffe14d",
+    rarity:"Rare", regen:12, hp:90, speed:3.5, kind:"rapid", range:340, reload:8, dmg:0.8, pellets:1, spread:0.05,
+    superName:"Bullet Storm", superDesc:"A relentless wall of bullets straight ahead." },
+  { id:"bull", name:"Bull", role:"Shotgun • heavy tank", color:"#d94f2a",
+    rarity:"Rare", regen:22, hp:200, speed:2.9, kind:"shotgun", range:200, reload:30, dmg:1.3, pellets:6, spread:0.5,
+    superName:"Bull Charge", superDesc:"Barrel forward smashing through everything." },
+  { id:"brock", name:"Brock", role:"Sniper • rocket launcher", color:"#46c2ff",
+    rarity:"Rare", regen:11, hp:100, speed:3.1, kind:"sniper", range:520, reload:44, dmg:4.5, pellets:1, spread:0,
+    superName:"Rocket Rain", superDesc:"Fire a piercing barrage down a line." },
+  { id:"elprimo", name:"El Primo", role:"Melee • luchador tank", color:"#b95c2a",
+    rarity:"SuperRare", regen:24, hp:230, speed:3.0, kind:"melee", range:95, reload:18, dmg:2.0, pellets:1, spread:0,
+    superName:"Flying Elbow", superDesc:"Leap in with a ground-shaking slam." },
+  { id:"barley", name:"Barley", role:"Thrower • bottle bomber", color:"#b95cff",
+    rarity:"SuperRare", regen:13, hp:110, speed:3.0, kind:"thrower", range:320, reload:40, dmg:2.4, pellets:1, spread:0,
+    superName:"Last Call", superDesc:"Lob a massive bottle that erupts on impact." },
+  { id:"poco", name:"Poco", role:"Rapid • sound waves", color:"#ff6fae",
+    rarity:"SuperRare", regen:20, hp:140, speed:3.1, kind:"rapid", range:330, reload:18, dmg:1.4, pellets:1, spread:0.02,
+    superName:"Encore", superDesc:"A healing wave for allies — a wide blast for foes." },
+  { id:"rosa", name:"Rosa", role:"Melee • boxing bruiser", color:"#5fbf6a",
+    rarity:"Epic", regen:23, hp:210, speed:3.1, kind:"melee", range:100, reload:16, dmg:1.8, pellets:1, spread:0,
+    superName:"Strong Stuff", superDesc:"Slam out a knockback shockwave ring." },
+  { id:"rico", name:"Rico", role:"Rapid • bouncing shots", color:"#7ad0ff",
+    rarity:"Epic", regen:12, hp:95, speed:3.3, kind:"rapid", range:360, reload:9, dmg:0.9, pellets:1, spread:0.03,
+    superName:"Trick Shot", superDesc:"A long bursting volley straight down the lane." },
+  { id:"dynamike", name:"Dynamike", role:"Thrower • dynamite tosser", color:"#ff5b5b",
+    rarity:"Epic", regen:13, hp:95, speed:3.0, kind:"thrower", range:300, reload:38, dmg:2.8, pellets:1, spread:0,
+    superName:"Big Barrel", superDesc:"Hurl a huge charge that blasts a wide area." },
+  { id:"piper", name:"Piper", role:"Sniper • long-range marksman", color:"#ff8fce",
+    rarity:"Mythic", regen:10, hp:85, speed:3.2, kind:"sniper", range:560, reload:48, dmg:5.0, pellets:1, spread:0,
+    superName:"Poppin'", superDesc:"A high-power piercing shot that hits all in its path." },
+  { id:"mortis", name:"Mortis", role:"Melee • dashing reaper", color:"#9aa7b5",
+    rarity:"Mythic", regen:18, hp:140, speed:3.6, kind:"melee", range:120, reload:30, dmg:2.6, pellets:1, spread:0,
+    superName:"Life Blood", superDesc:"Lunge through enemies with a deadly dash." },
+  { id:"tara", name:"Tara", role:"Thrower • triple cards", color:"#c06bff",
+    rarity:"Mythic", regen:14, hp:120, speed:3.1, kind:"shotgun", range:300, reload:34, dmg:1.0, pellets:3, spread:0.28,
+    superName:"Gravity", superDesc:"A blast that pulls enemies into the storm." },
+  { id:"spike", name:"Spike", role:"Sniper • spike cactus", color:"#7be88f",
+    rarity:"Legendary", regen:12, hp:80, speed:3.3, kind:"sniper", range:430, reload:34, dmg:3.2, pellets:1, spread:0,
+    superName:"Stick Around", superDesc:"Pierce through foes with a spiked needle line." },
+  { id:"crow", name:"Crow", role:"Thrower • poison daggers", color:"#6b7cff",
+    rarity:"Legendary", regen:15, hp:90, speed:3.6, kind:"shotgun", range:330, reload:24, dmg:0.8, pellets:3, spread:0.22,
+    superName:"Swoop", superDesc:"Leap away raining daggers in every direction." },
+  { id:"leon", name:"Leon", role:"Shotgun • stealthy assassin", color:"#5fe0a0",
+    rarity:"Legendary", regen:17, hp:110, speed:3.7, kind:"shotgun", range:280, reload:26, dmg:1.0, pellets:4, spread:0.34,
+    superName:"Smoke Bomb", superDesc:"Vanish in smoke and reposition for the kill." },
+];
+
+// ---------- INPUT ----------
+const keys={}; const mouse={x:W/2,y:H/2,down:false};
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true; if(e.key===" ")e.preventDefault();});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
+canvas.addEventListener("mousemove",e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*(W/r.width);mouse.y=(e.clientY-r.top)*(H/r.height);});
+canvas.addEventListener("mousedown",e=>{if(e.button===0)mouse.down=true; if(e.button===2)doSuper(player);});
+canvas.addEventListener("mouseup",e=>{if(e.button===0)mouse.down=false;});
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+
+// ---------- STATE ----------
+let chosen=null, mode=null, running=false, shake=0;
+let player, units, bullets, gems, particles, walls;
+let modeState, timeLeft, frame;
+
+// ---------- SETUP ----------
+function makeUnit(def, team, x, y, isPlayer){
+  return {
+    def, team, x, y, r:isPlayer?16:15, hp:def.hp, maxhp:def.hp,
+    angle:0, speed:def.speed, reloadT:0, dashCd:0, dashT:0, iframe:0,
+    super:0, superMax:10, ai:!isPlayer, alive:true, respawnT:0, stars:0,
+    carry:0, // gems carried
+    combatT:0, // frames since last gave/took damage; regen kicks in when 0
+    aiTimer:0, aiAimX:x, aiAimY:y, aiStrafe:rand(-1,1)
+  };
+}
+
+function buildWalls(){
+  walls=[];
+  // central cover blocks + scattered crates, leaving spawn corners clear
+  const blocks=[
+    [W/2-30,H/2-90,60,40],[W/2-30,H/2+50,60,40],
+    [W/2-150,H/2-20,40,40],[W/2+110,H/2-20,40,40],
+    [180,140,40,40],[W-220,140,40,40],[180,H-180,40,40],[W-220,H-180,40,40],
+    [W/2-20,120,40,40],[W/2-20,H-160,40,40],
+  ];
+  for(const b of blocks) walls.push({x:b[0],y:b[1],w:b[2],h:b[3]});
+}
+
+function startMatch(){
+  buildWalls();
+  bullets=[]; gems=[]; particles=[]; units=[]; frame=0; shake=0;
+  player=makeUnit(chosen,"blue",W/2,H-70,true);
+  units.push(player);
+
+  if(mode==="gem"){
+    // 3v3
+    addTeam("blue",2,[[W/2-90,H-70],[W/2+90,H-70]]);
+    addTeam("red",3,[[W/2,80],[W/2-110,90],[W/2+110,90]]);
+    modeState={blue:0,red:0,counting:false,count:0};
+    timeLeft=-1;
+  } else if(mode==="showdown"){
+    // free-for-all, 6 units total
+    const spots=[[80,80],[W-80,80],[80,H-80],[W-80,H-80],[W/2,60]];
+    for(let i=0;i<5;i++){ const def=ROSTER[(i+1)%ROSTER.length]; const u=makeUnit(def,"ffa"+i,spots[i][0],spots[i][1],false); units.push(u);}
+    player.team="ffaP";
+    modeState={zone:Math.hypot(W,H)/2, zx:W/2, zy:H/2, shrink:0.18};
+    timeLeft=-1;
+  } else if(mode==="bounty"){
+    addTeam("blue",2,[[W/2-90,H-70],[W/2+90,H-70]]);
+    addTeam("red",3,[[W/2,80],[W/2-110,90],[W/2+110,90]]);
+    modeState={blue:0,red:0};
+    timeLeft=90*60; // 90s
+  } else if(mode==="knockout"){
+    // 3v3, no respawns, eliminate the enemy team
+    addTeam("blue",2,[[W/2-90,H-70],[W/2+90,H-70]]);
+    addTeam("red",3,[[W/2,80],[W/2-110,90],[W/2+110,90]]);
+    modeState={};
+    timeLeft=-1;
+  } else if(mode==="hotzone"){
+    // 3v3, hold the central zone to charge a team meter to 100%
+    addTeam("blue",2,[[W/2-90,H-70],[W/2+90,H-70]]);
+    addTeam("red",3,[[W/2,80],[W/2-110,90],[W/2+110,90]]);
+    modeState={blue:0,red:0,zx:W/2,zy:H/2,zr:90};
+    timeLeft=-1;
+  } else if(mode==="heist"){
+    // 3v3, attack enemy safe, defend yours
+    addTeam("blue",2,[[W/2-90,H-120],[W/2+90,H-120]]);
+    addTeam("red",3,[[W/2,140],[W/2-110,150],[W/2+110,150]]);
+    modeState={ blueSafe:{x:W/2,y:H-40,hp:40,max:40}, redSafe:{x:W/2,y:40,hp:40,max:40} };
+    timeLeft=120*60; // 2 min
+  } else if(mode==="brawlball"){
+    // 3v3, push ball into enemy goal; first to 2
+    addTeam("blue",2,[[W/2-90,H-120],[W/2+90,H-120]]);
+    addTeam("red",3,[[W/2,140],[W/2-110,150],[W/2+110,150]]);
+    modeState={ blue:0,red:0, ball:{x:W/2,y:H/2,vx:0,vy:0,r:12},
+      blueGoal:{x:W/2,y:H-8,w:160}, redGoal:{x:W/2,y:8,w:160}, resetT:0 };
+    timeLeft=120*60;
+  }
+  running=true;
+  showScreen(null);
+}
+function addTeam(team,n,spots){
+  for(let i=0;i<n;i++){
+    const def=ROSTER[Math.floor(rand(0,ROSTER.length))];
+    units.push(makeUnit(def,team,spots[i][0],spots[i][1],false));
+  }
+}
+
+// ---------- COLLISION ----------
+function hitsWall(x,y,r){
+  for(const w of walls){
+    const cx=clamp(x,w.x,w.x+w.w), cy=clamp(y,w.y,w.y+w.h);
+    if(d2(x,y,cx,cy)<r*r) return w;
+  }
+  return null;
+}
+function moveUnit(u,dx,dy){
+  let nx=u.x+dx, ny=u.y+dy;
+  if(!hitsWall(nx,u.y,u.r)) u.x=clamp(nx,u.r,W-u.r);
+  if(!hitsWall(u.x,ny,u.r)) u.y=clamp(ny,u.r,H-u.r);
+}
+
+// ---------- COMBAT ----------
+function fire(u){
+  if(u.reloadT>0||!u.alive) return;
+  const def=u.def; u.reloadT=def.reload;
+  const base=u.angle;
+  const lob = def.kind==="thrower";
+  for(let i=0;i<def.pellets;i++){
+    const a=base+(def.pellets>1?(i-(def.pellets-1)/2)*(def.spread/(def.pellets-1||1)):rand(-def.spread,def.spread));
+    const speed = def.kind==="sniper"?13: def.kind==="melee"?9: def.kind==="rapid"?10: lob?7:8;
+    bullets.push({
+      x:u.x+Math.cos(a)*u.r, y:u.y+Math.sin(a)*u.r,
+      vx:Math.cos(a)*speed, vy:Math.sin(a)*speed,
+      r: def.kind==="thrower"?7:5, dmg:def.dmg, team:u.team, owner:u,
+      life: Math.round(def.range/speed), pierce:false, lob, t:0,
+      maxlife:Math.round(def.range/speed), color:def.color, melee:def.kind==="melee"
+    });
+  }
+  burst(u.x+Math.cos(base)*u.r,u.y+Math.sin(base)*u.r,def.color,3);
+  // send bullet event to network
+  if(u===player&&netStarted&&ws&&netRoom){
+    const last=bullets[bullets.length-1];
+    if(last) ws.send(JSON.stringify({type:"bullet",data:{
+      x:last.x,y:last.y,vx:last.vx,vy:last.vy,r:last.r,color:last.color,life:last.life
+    }}));
+  }
+}
+
+function doSuper(u){
+  if(!running||!u||!u.alive||u.super<u.superMax) return;
+  u.super=0; shake=14;
+  const def=u.def, a=u.angle;
+  if(def.kind==="shotgun"){
+    u.dashT=10; u.iframe=12;
+    for(let i=-5;i<=5;i++){const ang=a+i*0.13;bullets.push(sbullet(u,ang,11,2.0,40,false));}
+  } else if(def.kind==="sniper"){
+    bullets.push(sbullet(u,a,16,5,80,true)); // piercing
+  } else if(def.kind==="melee"){
+    // shockwave ring
+    for(let i=0;i<24;i++){const ang=i/24*6.28;bullets.push(sbullet(u,ang,8,3,22,false));}
+  } else if(def.kind==="thrower"){
+    const b=sbullet(u,a,7,1,46,false); b.lob=true; b.bomb=true; b.r=10; bullets.push(b);
+  } else if(def.kind==="rapid"){
+    u.speed=def.speed*1.6; u.superBoost=180;
+    for(let i=-2;i<=2;i++)bullets.push(sbullet(u,a+i*0.1,11,1.2,30,false));
+  }
+  burst(u.x,u.y,"#ff3d9a",26);
+}
+function sbullet(u,a,speed,dmg,life,pierce){
+  return {x:u.x+Math.cos(a)*u.r,y:u.y+Math.sin(a)*u.r,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+    r:9,dmg,team:u.team,owner:u,life,maxlife:life,pierce,lob:false,t:0,color:"#ff3d9a",isSuper:true};
+}
+
+function dash(u){
+  if(u.dashCd>0||!u.alive) return;
+  u.dashCd=70; u.dashT=10; u.iframe=12; burst(u.x,u.y,"#2ee6d6",10);
+}
+
+function chargeSuper(u,amt){
+  if(!u||u.alive===false) return;
+  u.super=Math.min(u.superMax,u.super+amt);
+}
+function damage(u,dmg,fromTeam,killer){
+  if(!u.alive||u.iframe>0) return;
+  // remote players: HP is authoritative on their own client — only show visual feedback
+  if(u.isRemote){
+    burst(u.x,u.y,"#ff5b5b",6);
+    // still charge attacker's super
+    if(killer&&killer!==u) chargeSuper(killer,1);
+    return;
+  }
+  u.hp-=dmg;
+  // mark both as in-combat, pausing HP regen for a bit
+  u.combatT=120; if(killer&&killer!==u) killer.combatT=120;
+  // landing a hit charges the attacker's super by 10%; taking a hit charges the victim's by 10%
+  if(killer&&killer!==u) chargeSuper(killer,1);
+  chargeSuper(u,1);
+  if(u.hp<=0){ u.alive=false; u.respawnT=180; burst(u.x,u.y,u.def.color,22); shake=Math.max(shake,6);
+    // a kill charges the killer's super by an extra 10% (superMax is 10)
+    if(killer&&killer.alive!==undefined){ chargeSuper(killer,1); }
+    onKill(u,killer);
+    // if I killed a remote player, tell the server
+    if(u.remoteId&&ws&&netStarted) ws.send(JSON.stringify({type:"event",data:{type:"kill",victim:u.remoteId}}));
+    // if I got killed in multiplayer, tell the server
+    if(u===player&&ws&&netStarted) ws.send(JSON.stringify({type:"event",data:{type:"death"}}));
+  } else { burst(u.x,u.y,"#ff5b5b",6); }
+}
+
+function onKill(victim,killer){
+  if(mode==="bounty"&&killer){ killer.stars+=1; if(killer.team) addStar(killer.team); }
+  if(mode==="gem"&&victim.carry>0){ // drop gems
+    for(let i=0;i<victim.carry;i++) gems.push(spawnGem(victim.x+rand(-20,20),victim.y+rand(-20,20)));
+    victim.carry=0;
+  }
+}
+function addStar(team){ if(team==="blue"||team==="ffaP")modeState.blue=(modeState.blue||0)+1; }
+
+function spawnGem(x,y){ return {x,y,vx:rand(-1,1),vy:rand(-1,1),r:7,bob:rand(0,6.3),life:99999}; }
+
+function burst(x,y,color,n){for(let i=0;i<n;i++){const a=rand(0,6.28),s=rand(1,5);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(14,32),mx:32,color,r:rand(2,5)});}}
+
+// ---------- AI ----------
+function teammates(u){ return units.filter(o=>o!==u&&o.alive&&sameTeam(o,u)); }
+function enemiesOf(u){ return units.filter(o=>o.alive&&!sameTeam(o,u)); }
+function sameTeam(a,b){
+  if(mode==="showdown") return false; // everyone is enemies except self handled by !==
+  return a.team===b.team;
+}
+function nearest(u,list){let best=null,bd=1e9;for(const o of list){const dd=d2(u.x,u.y,o.x,o.y);if(dd<bd){bd=dd;best=o;}}return best;}
+
+function aiThink(u){
+  if(!u.alive) return;
+  const foes = mode==="showdown"? units.filter(o=>o!==u&&o.alive) : enemiesOf(u);
+  const target=nearest(u,foes);
+  let mvx=0,mvy=0;
+  // showdown: flee zone edge
+  if(mode==="showdown"){
+    const dzc=Math.hypot(u.x-modeState.zx,u.y-modeState.zy);
+    if(dzc>modeState.zone-60){ const a=Math.atan2(modeState.zy-u.y,modeState.zx-u.x); mvx+=Math.cos(a);mvy+=Math.sin(a);}
+  }
+  if(target){
+    u.angle=Math.atan2(target.y-u.y,target.x-u.x);
+    const dd=Math.sqrt(d2(u.x,u.y,target.x,target.y));
+    const ideal=u.def.range*0.7;
+    if(dd>ideal+30){const a=u.angle;mvx+=Math.cos(a);mvy+=Math.sin(a);}
+    else if(dd<ideal-50){const a=u.angle+Math.PI;mvx+=Math.cos(a);mvy+=Math.sin(a);}
+    // strafe
+    u.aiTimer--; if(u.aiTimer<=0){u.aiStrafe=rand(-1,1);u.aiTimer=rand(30,70);}
+    mvx+=Math.cos(u.angle+Math.PI/2)*u.aiStrafe*0.7;
+    mvy+=Math.sin(u.angle+Math.PI/2)*u.aiStrafe*0.7;
+    if(dd<u.def.range){ fire(u); if(u.super>=u.superMax&&Math.random()<0.03) doSuper(u);}
+  }
+  // gem grab AI: go for gems if not enough
+  if(mode==="gem"&&gems.length&&u.carry<3){
+    const g=nearest(u,gems); if(g){const a=Math.atan2(g.y-u.y,g.x-u.x);mvx+=Math.cos(a)*1.2;mvy+=Math.sin(a)*1.2;}
+  }
+  const l=Math.hypot(mvx,mvy)||1;
+  moveUnit(u,(mvx/l)*u.speed,(mvy/l)*u.speed);
+}
+
+// ---------- UPDATE ----------
+function update(){
+  if(!running) return;
+  frame++;
+  // player control
+  if(player.alive){
+    let mx=0,my=0;
+    if(keys["w"]||keys["arrowup"])my--; if(keys["s"]||keys["arrowdown"])my++;
+    if(keys["a"]||keys["arrowleft"])mx--; if(keys["d"]||keys["arrowright"])mx++;
+    const l=Math.hypot(mx,my)||1;
+    const spd=player.speed*(player.dashT>0?3.0:1);
+    moveUnit(player,(mx/l)*spd,(my/l)*spd);
+    player.angle=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+    if((keys["shift"])&&(mx||my))dash(player);
+    if(mouse.down||keys[" "])fire(player);
+    if(player.superBoost){player.superBoost--; if(player.superBoost<=0)player.speed=player.def.speed;}
+  }
+
+  // timers + AI
+  for(const u of units){
+    if(u.reloadT>0)u.reloadT--; if(u.dashCd>0)u.dashCd--; if(u.dashT>0)u.dashT--; if(u.iframe>0)u.iframe--;
+    if(u.combatT>0)u.combatT--;
+    if(!u.alive){
+      // no respawns in showdown or knockout
+      if(mode!=="showdown"&&mode!=="knockout"){ u.respawnT--; if(u.respawnT<=0)respawn(u); }
+      continue;
+    }
+    // out-of-combat HP regen: each brawler heals at its own rate (def.regen HP/sec).
+    // Overheal: once full, regen keeps going past max up to +100 bonus HP (overshield).
+    const overcap = u.maxhp + 100;
+    if(u.combatT<=0 && u.hp<overcap){
+      u.hp=Math.min(overcap, u.hp + (u.def.regen||12)/60);
+    }
+    if(u.ai) aiThink(u);
+  }
+
+  // bullets
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i]; b.t++;
+    if(b.lob){ // arc: slows then "lands"
+      b.vx*=0.985; b.vy*=0.985;
+    }
+    b.x+=b.vx; b.y+=b.vy; b.life--;
+    let dead=b.life<=0||b.x<-30||b.x>W+30||b.y<-30||b.y>H+30;
+    if(!b.lob && !b.melee && hitsWall(b.x,b.y,b.r)){ if(!b.pierce) dead=true; burst(b.x,b.y,"#888",4); }
+    if(!dead){
+      for(const u of units){
+        if(!u.alive) continue;
+        if(u.team===b.team && u===b.owner) continue;
+        if(u.team===b.team) continue;
+        if(b.owner&&sameTeam(u,b.owner)) continue;
+        if(d2(b.x,b.y,u.x,u.y)<(b.r+u.r)**2){
+          damage(u,b.dmg, b.team, b.owner);
+          burst(b.x,b.y,b.color,4);
+          if(b.bomb){ aoe(b.x,b.y,90,b.dmg*1.5,b.owner); }
+          if(!b.pierce){ dead=true; }
+          break;
+        }
+      }
+    }
+    if((b.lob&&b.life<=0)||(b.bomb&&dead)) { if(b.bomb) aoe(b.x,b.y,90,b.dmg*1.5,b.owner); }
+    if(dead) bullets.splice(i,1);
+  }
+
+  // gems (gem grab)
+  if(mode==="gem"){
+    if(gems.length+totalCarried()<10 && frame%90===0){ gems.push(spawnGem(W/2+rand(-30,30),H/2+rand(-30,30))); }
+    for(let i=gems.length-1;i>=0;i--){
+      const g=gems[i]; g.vx*=0.9;g.vy*=0.9; g.x+=g.vx;g.y+=g.vy; g.bob+=0.1;
+      for(const u of units){ if(u.alive&&d2(g.x,g.y,u.x,u.y)<(u.r+g.r+4)**2){ u.carry++; gems.splice(i,1); break; } }
+    }
+    // count team carried
+    modeState.blue=teamCarry("blue")+(player.team==="blue"?0:0);
+    modeState.blueCarry=carryFor(t=>t==="blue");
+    modeState.redCarry=carryFor(t=>t==="red");
+    // countdown if a team holds >=10
+    const leadTeam = modeState.blueCarry>=10?"blue": modeState.redCarry>=10?"red":null;
+    if(leadTeam){ modeState.counting=true; modeState.count=(modeState.count||0)+1; modeState.leader=leadTeam;
+      if(modeState.count>=15*60){ endMatch(leadTeam==="blue"); } }
+    else { modeState.counting=false; modeState.count=0; }
+  }
+
+  // showdown zone
+  if(mode==="showdown"){
+    modeState.zone-=modeState.shrink;
+    if(modeState.zone<60)modeState.zone=60;
+    for(const u of units){ if(!u.alive)continue;
+      const dz=Math.hypot(u.x-modeState.zx,u.y-modeState.zy);
+      if(dz>modeState.zone && frame%18===0) damage(u,5,"poison",null);
+    }
+    const alive=units.filter(u=>u.alive);
+    if(alive.length<=1){ endMatch(player.alive); }
+  }
+
+  // bounty timer
+  if(mode==="bounty"){
+    modeState.blue=teamStars(t=>t==="blue"||t==="ffaP");
+    modeState.red=teamStars(t=>t==="red");
+    timeLeft--; if(timeLeft<=0){ endMatch(modeState.blue>=modeState.red); }
+  }
+
+  // knockout: eliminate the whole enemy team (no respawns)
+  if(mode==="knockout"){
+    const blueAlive=units.some(u=>u.team==="blue"&&u.alive);
+    const redAlive=units.some(u=>u.team==="red"&&u.alive);
+    if(!redAlive) endMatch(true);
+    else if(!blueAlive) endMatch(false);
+  }
+
+  // hot zone: charge a team meter while standing in the zone
+  if(mode==="hotzone"){
+    let blueIn=0, redIn=0;
+    for(const u of units){ if(!u.alive)continue;
+      if(d2(u.x,u.y,modeState.zx,modeState.zy)<modeState.zr*modeState.zr){
+        if(u.team==="blue")blueIn++; else redIn++;
+      }
+    }
+    if(blueIn>0) modeState.blue=Math.min(100,modeState.blue+0.12*blueIn);
+    if(redIn>0)  modeState.red =Math.min(100,modeState.red +0.12*redIn);
+    if(modeState.blue>=100) endMatch(true);
+    else if(modeState.red>=100) endMatch(false);
+  }
+
+  // heist: damage enemy safe by touching it; safes also take splash
+  if(mode==="heist"){
+    for(const u of units){ if(!u.alive)continue;
+      const target = u.team==="blue"?modeState.redSafe:modeState.blueSafe;
+      if(d2(u.x,u.y,target.x,target.y)<(u.r+26)**2 && frame%12===0){
+        target.hp=Math.max(0,target.hp-u.def.dmg);
+      }
+    }
+    // bullets hitting safes
+    for(let i=bullets.length-1;i>=0;i--){ const b=bullets[i]; if(!b) continue;
+      const target=b.team==="blue"?modeState.redSafe:b.team==="red"?modeState.blueSafe:null;
+      if(target&&target.hp>0&&d2(b.x,b.y,target.x,target.y)<(b.r+26)**2){
+        target.hp=Math.max(0,target.hp-b.dmg); burst(b.x,b.y,b.color,5); if(!b.pierce)bullets.splice(i,1);
+      }
+    }
+    if(modeState.redSafe.hp<=0) endMatch(true);
+    else if(modeState.blueSafe.hp<=0) endMatch(false);
+    timeLeft--; if(timeLeft<=0){ endMatch(modeState.redSafe.hp<=modeState.blueSafe.hp); }
+  }
+
+  // brawl ball: push the ball into the enemy goal
+  if(mode==="brawlball"){
+    const ball=modeState.ball;
+    if(modeState.resetT>0){ modeState.resetT--; if(modeState.resetT===0){ ball.x=W/2;ball.y=H/2;ball.vx=0;ball.vy=0; } }
+    else {
+      ball.vx*=0.96; ball.vy*=0.96; ball.x+=ball.vx; ball.y+=ball.vy;
+      if(ball.x<ball.r||ball.x>W-ball.r){ball.vx*=-0.6;ball.x=clamp(ball.x,ball.r,W-ball.r);}
+      // players kick the ball
+      for(const u of units){ if(!u.alive)continue;
+        if(d2(u.x,u.y,ball.x,ball.y)<(u.r+ball.r)**2){
+          const a=Math.atan2(ball.y-u.y,ball.x-u.x); ball.vx=Math.cos(a)*6; ball.vy=Math.sin(a)*6;
+        }
+      }
+      // goals (top=red defends, blue scores at top; bottom=blue defends, red scores)
+      if(ball.y<14 && Math.abs(ball.x-W/2)<80){ modeState.blue++; modeState.resetT=90; resetPositions(); }
+      else if(ball.y>H-14 && Math.abs(ball.x-W/2)<80){ modeState.red++; modeState.resetT=90; resetPositions(); }
+      else if(ball.y<ball.r||ball.y>H-ball.r){ball.vy*=-0.6;ball.y=clamp(ball.y,ball.r,H-ball.r);}
+    }
+    if(modeState.blue>=2) endMatch(true);
+    else if(modeState.red>=2) endMatch(false);
+    timeLeft--; if(timeLeft<=0){ endMatch(modeState.blue>=modeState.red); }
+  }
+
+  // multiplayer — apply remote player states
+  if(netStarted) applyRemoteState();
+
+  // move remote bullets (received from network)
+  for(let i=remoteBullets.length-1;i>=0;i--){
+    const b=remoteBullets[i]; b.x+=b.vx||0; b.y+=b.vy||0; b.life--;
+    if(b.life<=0) remoteBullets.splice(i,1);
+  }
+
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=0.94;p.vy*=0.94;p.life--;if(p.life<=0)particles.splice(i,1);}
+  if(shake>0.4)shake*=0.85;
+
+  // multiplayer — send my state
+  if(netStarted&&frame%3===0) sendNetState();
+
+  drawHud();
+}
+function aoe(x,y,r,dmg,owner){
+  burst(x,y,"#ff3d9a",24); shake=Math.max(shake,8);
+  for(const u of units){ if(u.alive&&!(owner&&sameTeam(u,owner))&&u!==owner){ if(d2(x,y,u.x,u.y)<r*r) damage(u,dmg,owner?owner.team:"x",owner);}}
+}
+function respawn(u){
+  u.alive=true; u.hp=u.maxhp; u.iframe=60; u.carry=0; u.super=0;
+  if(u.team==="red"){u.x=rand(W/2-120,W/2+120);u.y=80;}
+  else {u.x=rand(W/2-120,W/2+120);u.y=H-70;}
+}
+function resetPositions(){
+  for(const u of units){ if(!u.alive)continue;
+    if(u.team==="red"){u.x=rand(W/2-120,W/2+120);u.y=150;}
+    else {u.x=rand(W/2-120,W/2+120);u.y=H-120;}
+  }
+}
+function totalCarried(){return units.reduce((s,u)=>s+(u.carry||0),0);}
+function teamCarry(team){return units.filter(u=>u.team===team).reduce((s,u)=>s+u.carry,0);}
+function carryFor(pred){return units.filter(u=>pred(u.team)).reduce((s,u)=>s+u.carry,0);}
+function teamStars(pred){return units.filter(u=>pred(u.team)).reduce((s,u)=>s+u.stars,0);}
+
+// ---------- RENDER ----------
+function render(){
+  ctx.save();
+  if(shake>0.5)ctx.translate(rand(-shake,shake),rand(-shake,shake));
+  ctx.clearRect(-30,-30,W+60,H+60);
+  // floor grid
+  ctx.strokeStyle="rgba(120,90,180,0.10)";ctx.lineWidth=1;
+  for(let x=0;x<=W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<=H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  if(running){
+    // showdown poison
+    if(mode==="showdown"){
+      ctx.save();
+      ctx.fillStyle="rgba(150,40,200,0.18)";
+      ctx.beginPath();ctx.rect(0,0,W,H);
+      ctx.arc(modeState.zx,modeState.zy,modeState.zone,0,6.28,true);
+      ctx.fill("evenodd");
+      ctx.strokeStyle="rgba(220,120,255,0.7)";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(modeState.zx,modeState.zy,modeState.zone,0,6.28);ctx.stroke();
+      ctx.restore();
+    }
+    // gem grab center marker
+    if(mode==="gem"){ ctx.fillStyle="rgba(46,230,214,0.08)";ctx.beginPath();ctx.arc(W/2,H/2,70,0,6.28);ctx.fill(); }
+
+    // hot zone marker
+    if(mode==="hotzone"){
+      const pulse=0.10+Math.sin(frame*0.08)*0.04;
+      ctx.fillStyle=`rgba(255,140,40,${pulse})`;
+      ctx.beginPath();ctx.arc(modeState.zx,modeState.zy,modeState.zr,0,6.28);ctx.fill();
+      ctx.strokeStyle="rgba(255,170,60,0.8)";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(modeState.zx,modeState.zy,modeState.zr,0,6.28);ctx.stroke();
+    }
+
+    // heist safes
+    if(mode==="heist"){
+      drawSafe(modeState.blueSafe,"#3aa0ff");
+      drawSafe(modeState.redSafe,"#ff5b5b");
+    }
+
+    // brawl ball goals + ball
+    if(mode==="brawlball"){
+      ctx.fillStyle="rgba(58,160,255,0.35)"; ctx.fillRect(W/2-80,H-12,160,12);
+      ctx.fillStyle="rgba(255,91,91,0.35)"; ctx.fillRect(W/2-80,0,160,12);
+      const b=modeState.ball;
+      ctx.fillStyle="#fff"; ctx.shadowColor="#fff"; ctx.shadowBlur=10;
+      ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.28);ctx.fill(); ctx.shadowBlur=0;
+      ctx.strokeStyle="#222";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.28);ctx.stroke();
+    }
+
+    // gems
+    for(const g of gems){ const yo=Math.sin(g.bob)*2; ctx.save();ctx.translate(g.x,g.y+yo);ctx.rotate(0.785);
+      ctx.fillStyle="#2ee6d6";ctx.shadowColor="#2ee6d6";ctx.shadowBlur=12;ctx.fillRect(-g.r,-g.r,g.r*2,g.r*2);ctx.restore();}
+    ctx.shadowBlur=0;
+
+    // walls
+    for(const w of walls){ ctx.fillStyle="#3a2566"; ctx.fillRect(w.x,w.y,w.w,w.h);
+      ctx.fillStyle="#4d3382";ctx.fillRect(w.x,w.y,w.w,6); ctx.strokeStyle="#5e42a0";ctx.strokeRect(w.x,w.y,w.w,w.h);}
+
+    // particles
+    for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.mx);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill();}
+    ctx.globalAlpha=1;
+
+    // bullets
+    for(const b of bullets){ ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=b.isSuper?12:6;
+      ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.28);ctx.fill();}
+    // remote bullets
+    for(const b of remoteBullets){ ctx.fillStyle=b.color||"#ff7b3d";ctx.shadowColor=b.color||"#ff7b3d";ctx.shadowBlur=6;
+      ctx.beginPath();ctx.arc(b.x,b.y,b.r||5,0,6.28);ctx.fill();}
+    ctx.shadowBlur=0;
+
+    // units
+    for(const u of units){ if(!u.alive){ drawRespawn(u); continue;} drawUnit(u); }
+
+    drawSuperBar();
+  }
+  ctx.restore();
+}
+
+function drawSafe(safe,color){
+  const w=54,h=44;
+  ctx.fillStyle=safe.hp>0?color:"#444";
+  ctx.fillRect(safe.x-w/2,safe.y-h/2,w,h);
+  ctx.strokeStyle="#1a0a26";ctx.lineWidth=3;ctx.strokeRect(safe.x-w/2,safe.y-h/2,w,h);
+  // dial
+  ctx.fillStyle="#1a0a26";ctx.beginPath();ctx.arc(safe.x,safe.y,8,0,6.28);ctx.fill();
+  // hp bar
+  ctx.fillStyle="rgba(0,0,0,0.5)";ctx.fillRect(safe.x-w/2,safe.y-h/2-9,w,5);
+  ctx.fillStyle=safe.hp>safe.max*0.3?"#6dff6d":"#ff5b5b";
+  ctx.fillRect(safe.x-w/2,safe.y-h/2-9,w*(safe.hp/safe.max),5);
+}
+
+function drawSuperBar(){
+  if(!player) return;
+  const bw=220, bh=22, bx=W/2-bw/2, by=H-34;
+  const pct=Math.min(1, player.super/player.superMax);
+  const ready=player.super>=player.superMax;
+  // label
+  ctx.font="bold 13px Trebuchet MS"; ctx.textAlign="center";
+  ctx.fillStyle=ready?"#ff9ecb":"rgba(255,255,255,0.6)";
+  ctx.fillText(ready?`SUPER READY — right-click to use ${player.def.superName}!`:"SUPER",W/2,by-8);
+  // track
+  ctx.fillStyle="rgba(0,0,0,0.55)";
+  roundRect(bx,by,bw,bh,8); ctx.fill();
+  // fill
+  const grad=ctx.createLinearGradient(bx,0,bx+bw,0);
+  if(ready){ grad.addColorStop(0,"#ff3d9a"); grad.addColorStop(1,"#ffd23f"); }
+  else { grad.addColorStop(0,"#7a3dff"); grad.addColorStop(1,"#ff3d9a"); }
+  ctx.fillStyle=grad;
+  if(ready){ ctx.shadowColor="#ff3d9a"; ctx.shadowBlur=14+Math.sin(frame*0.2)*6; }
+  roundRect(bx+2,by+2,(bw-4)*pct,bh-4,6); ctx.fill();
+  ctx.shadowBlur=0;
+  // border
+  ctx.strokeStyle=ready?"#ffd23f":"#5e42a0"; ctx.lineWidth=2;
+  roundRect(bx,by,bw,bh,8); ctx.stroke();
+  // percent text
+  ctx.fillStyle="#fff"; ctx.font="bold 12px Trebuchet MS";
+  ctx.fillText(ready?"100%":Math.floor(pct*100)+"%",W/2,by+bh-7);
+}
+function roundRect(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function drawRespawn(u){ if(mode==="showdown")return; ctx.globalAlpha=0.25;ctx.fillStyle=u.def.color;
+  ctx.beginPath();ctx.arc(u.x,u.y,u.r,0,6.28);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle="#fff";ctx.font="10px Trebuchet MS";ctx.textAlign="center";ctx.fillText("respawn",u.x,u.y-22);}
+function drawUnit(u){
+  const isP=u===player;
+  const blink=u.iframe>0&&Math.floor(u.iframe/3)%2===0;
+  if(!blink){
+    ctx.save();ctx.translate(u.x,u.y);
+    // team ring
+    ctx.fillStyle = isP?"#2ee6d6": teamColor(u);
+    ctx.beginPath();ctx.arc(0,0,u.r+3,0,6.28);ctx.fill();
+    // body
+    ctx.fillStyle=u.def.color; ctx.beginPath();ctx.arc(0,0,u.r,0,6.28);ctx.fill();
+    // face dir / gun
+    ctx.rotate(u.angle); ctx.fillStyle="#fff"; ctx.fillRect(u.r-3,-3,14,6);
+    ctx.restore();
+    // super glow
+    if(u.super>=u.superMax){ctx.strokeStyle="#ff3d9a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(u.x,u.y,u.r+6,0,6.28);ctx.stroke();}
+  }
+  // hp bar
+  ctx.fillStyle="rgba(0,0,0,0.5)";ctx.fillRect(u.x-20,u.y-u.r-12,40,5);
+  const baseFrac=Math.min(1,u.hp/u.maxhp);
+  ctx.fillStyle=u.hp>u.maxhp*0.3?"#6dff6d":"#ff5b5b";ctx.fillRect(u.x-20,u.y-u.r-12,40*baseFrac,5);
+  // overshield (bonus HP above max) drawn as a gold segment on top
+  if(u.hp>u.maxhp){
+    const over=Math.min(1,(u.hp-u.maxhp)/100);
+    ctx.fillStyle="#ffd23f";ctx.fillRect(u.x-20,u.y-u.r-12,40*over,5);
+    ctx.strokeStyle="#fff5c0";ctx.lineWidth=1;ctx.strokeRect(u.x-20,u.y-u.r-12.5,40*over,6);
+  }
+  // carry pips
+  if(mode==="gem"&&u.carry>0){ctx.fillStyle="#2ee6d6";ctx.font="bold 11px Trebuchet MS";ctx.textAlign="center";ctx.fillText("◆"+u.carry,u.x,u.y-u.r-16);}
+  if(mode==="bounty"&&u.stars>0){ctx.fillStyle="#ffd23f";ctx.font="bold 11px Trebuchet MS";ctx.textAlign="center";ctx.fillText("★"+u.stars,u.x,u.y-u.r-16);}
+  // remote player name
+  if(u.remoteId){ctx.fillStyle="#fff";ctx.font="10px Trebuchet MS";ctx.textAlign="center";ctx.fillText(u.def.name,u.x,u.y-u.r-18);}
+}
+function teamColor(u){ if(mode==="showdown")return "#ff5b5b"; return u.team==="blue"?"#3aa0ff":"#ff5b5b"; }
+
+// ---------- HUD ----------
+function drawHud(){
+  let html="";
+  const sName=`<span class="pink">${chosen.name}</span>`;
+  if(mode==="gem"){
+    html=`${sName} &nbsp; <span class="stat gem">◆ Team ${modeState.blueCarry||0}/10</span>
+      <span class="stat red">◆ Enemy ${modeState.redCarry||0}/10</span>`;
+    if(modeState.counting){const s=Math.ceil(15-(modeState.count/60));html+=` <span class="stat">${modeState.leader==="blue"?"WIN":"LOSE"} in ${s}s</span>`;}
+  } else if(mode==="showdown"){
+    const alive=units.filter(u=>u.alive).length;
+    html=`${sName} &nbsp; <span class="stat">☠ ${alive} brawlers left</span> <span class="stat ${player.alive?"gem":"red"}">${player.alive?"ALIVE":"DEAD"}</span>`;
+    if(netStarted) html+=` <span class="stat gem">🌐 ${netRoom||""}</span>`;
+  } else if(mode==="bounty"){
+    html=`${sName} &nbsp; <span class="stat star">★ You ${modeState.blue||0}</span>
+      <span class="stat red">★ Enemy ${modeState.red||0}</span>
+      <span class="stat">⏱ ${Math.ceil(timeLeft/60)}s</span>`;
+  } else if(mode==="knockout"){
+    const b=units.filter(u=>u.team==="blue"&&u.alive).length;
+    const r=units.filter(u=>u.team==="red"&&u.alive).length;
+    html=`${sName} &nbsp; <span class="stat gem">Team alive ${b}</span> <span class="stat red">Enemy alive ${r}</span>`;
+  } else if(mode==="hotzone"){
+    html=`${sName} &nbsp; <span class="stat gem">⬡ You ${Math.floor(modeState.blue)}%</span>
+      <span class="stat red">⬡ Enemy ${Math.floor(modeState.red)}%</span>`;
+  } else if(mode==="heist"){
+    html=`${sName} &nbsp; <span class="stat red">🏦 Enemy safe ${Math.ceil(modeState.redSafe.hp)}</span>
+      <span class="stat gem">🏦 Your safe ${Math.ceil(modeState.blueSafe.hp)}</span>
+      <span class="stat">⏱ ${Math.ceil(timeLeft/60)}s</span>`;
+  } else if(mode==="brawlball"){
+    html=`${sName} &nbsp; <span class="stat gem">⚽ You ${modeState.blue}</span>
+      <span class="stat red">⚽ Enemy ${modeState.red}</span>
+      <span class="stat">⏱ ${Math.ceil(timeLeft/60)}s</span>`;
+  }
+  hud.innerHTML=html;
+}
+
+// ---------- MULTIPLAYER NETWORKING ----------
+let ws=null, netId=null, netRoom=null, netReady=false, netStarted=false, netHost=false;
+let remotePlayers={}, remoteBullets=[];
+function lobReset(){
+  netReady=false; netStarted=false; netHost=false;
+  remotePlayers={}; remoteBullets=[];
+  document.getElementById("lobbyCreate").classList.remove("hidden");
+  document.getElementById("lobbyJoin").classList.add("hidden");
+  document.getElementById("lobbyRoom").classList.add("hidden");
+  document.getElementById("btnStart").disabled=true;
+  document.getElementById("serverMsg").textContent="";
+  disconnectWs();
+}
+function disconnectWs(){ if(ws){ try{ws.close();}catch(e){} ws=null; } netId=null; netRoom=null; }
+function connectWs(cb){
+  disconnectWs();
+  // Auto-detect server: use page's hostname (for deployments) or localhost (for file:// dev)
+  const host=window.location.hostname||"localhost";
+  const proto=window.location.protocol==="https:"?"wss":"ws";
+  const port=(host==="localhost"||host==="127.0.0.1")?":3099":"";
+  ws=new WebSocket(proto+"://"+host+port);
+  ws.onopen=()=>{ if(cb)cb(); };
+  ws.onmessage=(e)=>{
+    let msg; try{msg=JSON.parse(e.data);}catch(ex){return;}
+    if(msg.type==="created"){
+      netId=msg.id; netRoom=msg.room; netHost=true;
+      showLobbyRoom(msg.room);
+      addRoomPlayer(msg.id,"me");
+    } else if(msg.type==="joined"){
+      netId=msg.id; netRoom=msg.room; netHost=false;
+      showLobbyRoom(msg.room);
+      for(const p of msg.players) addRoomPlayer(p.id, p.id===netId?"me":"");
+      // tell others my brawler
+      if(chosen) ws.send(JSON.stringify({type:"brawler",brawlerId:chosen.id}));
+    } else if(msg.type==="playerJoined"){
+      addRoomPlayer(msg.id,"");
+    } else if(msg.type==="playerLeft"){
+      removeRoomPlayer(msg.id);
+      delete remotePlayers[msg.id];
+    } else if(msg.type==="brawler"){
+      updateRoomPlayerBrawler(msg.id, msg.brawlerId);
+    } else if(msg.type==="ready"){
+      updateRoomPlayerReady(msg.id);
+    } else if(msg.type==="start"){
+      netStarted=true; netHost=(msg.host===netId);
+      startMultiMatch();
+    } else if(msg.type==="state"){
+      if(!remotePlayers[msg.id]) remotePlayers[msg.id]={};
+      Object.assign(remotePlayers[msg.id], msg.data);
+    } else if(msg.type==="bullet"){
+      remoteBullets.push({...msg.data, owner:msg.id, life:msg.data.life||50});
+    } else if(msg.type==="event"){
+      if(msg.data.type==="death"){ if(remotePlayers[msg.id]) remotePlayers[msg.id].hp=0; }
+      else if(msg.data.type==="kill"){ /* remote player got a kill */ }
+    } else if(msg.type==="error"){
+      document.getElementById("serverMsg").textContent=msg.msg;
+    }
+  };
+  ws.onclose=()=>{ ws=null; if(netStarted){ netStarted=false; running=false; }};
+  ws.onerror=()=>{ document.getElementById("serverMsg").textContent="Connection error  check if server is running."; };
+}
+
+function showLobbyRoom(code){
+  document.getElementById("lobbyCreate").classList.add("hidden");
+  document.getElementById("lobbyJoin").classList.add("hidden");
+  document.getElementById("lobbyRoom").classList.remove("hidden");
+  document.getElementById("roomCode").textContent=code;
+  document.getElementById("roomPlayers").innerHTML="";
+  document.getElementById("btnStart").disabled=true;
+  document.getElementById("btnReady").classList.remove("hidden");
+}
+
+function addRoomPlayer(id,cls){
+  const el=document.createElement("div");el.className="room-player "+cls;el.id="rp-"+id;
+  el.innerHTML=`<span class="rp-dot">●</span> <span class="rp-name">Player ${id}</span> <span class="rp-brawler"></span> <span class="rp-ready"></span>`;
+  document.getElementById("roomPlayers").appendChild(el);
+}
+function removeRoomPlayer(id){ const el=document.getElementById("rp-"+id);if(el)el.remove(); }
+function updateRoomPlayerBrawler(id,brawlerId){
+  const el=document.getElementById("rp-"+id);
+  if(el){ const br=ROSTER.find(d=>d.id===brawlerId); el.querySelector(".rp-brawler").textContent=br?" as "+br.name:""; }
+}
+function updateRoomPlayerReady(id){
+  const el=document.getElementById("rp-"+id);
+  if(el) el.querySelector(".rp-ready").textContent=" READY";
+}
+// lobby button wiring
+document.getElementById("btnCreate").onclick=()=>{
+  document.getElementById("serverMsg").textContent="Connecting...";
+  connectWs(()=>{
+    ws.send(JSON.stringify({type:"create"}));
+    if(chosen) ws.send(JSON.stringify({type:"brawler",brawlerId:chosen.id}));
+  });
+};
+document.getElementById("showJoin").onclick=()=>{
+  document.getElementById("lobbyCreate").classList.add("hidden");
+  document.getElementById("lobbyJoin").classList.remove("hidden");
+};
+document.getElementById("showCreate").onclick=()=>{
+  document.getElementById("lobbyCreate").classList.remove("hidden");
+  document.getElementById("lobbyJoin").classList.add("hidden");
+};
+document.getElementById("btnJoin").onclick=()=>{
+  const code=document.getElementById("codeInput").value.toUpperCase().trim();
+  if(code.length!==4){ document.getElementById("serverMsg").textContent="Enter a 4-letter code."; return; }
+  document.getElementById("serverMsg").textContent="Joining...";
+  connectWs(()=>{ ws.send(JSON.stringify({type:"join",room:code})); });
+};
+document.getElementById("btnReady").onclick=()=>{
+  if(!ws||!netRoom) return;
+  netReady=!netReady;
+  document.getElementById("btnReady").textContent=netReady?"UNREADY":"READY";
+  document.getElementById("btnReady").style.background=netReady?"linear-gradient(180deg,#6dff6d,#3a8)":"";
+  ws.send(JSON.stringify({type:"ready"}));
+};
+document.getElementById("btnStart").onclick=()=>{
+  if(!ws||!netRoom) return;
+  ws.send(JSON.stringify({type:"start"}));
+};
+document.getElementById("leaveRoom").onclick=()=>{ disconnectWs(); lobReset(); };
+document.getElementById("backModes").onclick=()=>{ disconnectWs(); showScreen("modeScreen"); };
+// enable start button when at least 2 players
+setInterval(()=>{
+  if(!ws||!netRoom||!document.getElementById("lobbyRoom").classList.contains("hidden"))return;
+  const rp=document.getElementById("roomPlayers"); if(!rp)return;
+  const cnt=rp.querySelectorAll(".room-player").length;
+  const rdy=rp.querySelectorAll(".rp-ready:not(:empty)").length;
+  document.getElementById("btnStart").disabled=!(cnt>=2 && rdy>=cnt && netHost);
+},500);
+
+function startMultiMatch(){
+  mode="showdown"; // free-for-all online
+  buildWalls();
+  bullets=[]; gems=[]; particles=[]; units=[]; frame=0; shake=0;
+  remoteBullets=[];
+  player=makeUnit(chosen,"ffaP",W/2-100+Math.random()*200,H/2-80+Math.random()*200,true);
+  units.push(player);
+  // add remote players as AI-less units
+  const rpEls=document.getElementById("roomPlayers").querySelectorAll(".room-player:not(.me)");
+  const spots=[[80,80],[W-80,80],[80,H-80],[W-80,H-80],[W/2,60]];
+  let si=0;
+  for(const el of rpEls){
+    const pid=el.id.replace("rp-","");
+    const brawlerId=el.querySelector(".rp-brawler").textContent.replace(" as ","").trim();
+    const def=brawlerId?ROSTER.find(d=>d.name===brawlerId):ROSTER[(si+1)%ROSTER.length];
+    if(!def) continue;
+    const remote=makeUnit(def,"ffa"+si,spots[si]?spots[si][0]:W/2,spots[si]?spots[si][1]:H/2,false);
+    remote.ai=false; remote.isRemote=true; remote.remoteId=pid;
+    units.push(remote);
+    remotePlayers[pid]=remotePlayers[pid]||{};
+    si++;
+  }
+  modeState={zone:Math.hypot(W,H)/2,zx:W/2,zy:H/2,shrink:0.18};
+  timeLeft=-1;
+  running=true;
+  showScreen(null);
+}
+
+// render remote players from state updates
+function applyRemoteState(){
+  for(const id in remotePlayers){
+    const rs=remotePlayers[id];
+    const u=units.find(u=>u.remoteId===id);
+    if(!u) continue;
+    if(rs.x!==undefined){ u.x+=(rs.x-u.x)*0.3; u.y+=(rs.y-u.y)*0.3; }
+    if(rs.angle!==undefined) u.angle=rs.angle;
+    if(rs.hp!==undefined) u.hp=rs.hp;
+    if(rs.super!==undefined) u.super=rs.super;
+    if(rs.alive!==undefined) u.alive=rs.alive;
+    if(rs.attacking) fire(u);
+  }
+}
+
+// send my state every frame during multiplayer
+function sendNetState(){
+  if(!ws||!netStarted||!player||!netRoom) return;
+  const d={x:player.x,y:player.y,angle:player.angle,hp:player.hp,
+    super:player.super,alive:player.alive,brawlerId:chosen.id};
+  ws.send(JSON.stringify({type:"state",data:d}));
+}
+
+// ---------- LOOP ----------
+function loop(){ update(); render(); requestAnimationFrame(loop); }
+
+// ---------- FLOW ----------
+function endMatch(win){
+  running=false;
+  document.getElementById("resultTitle").textContent=win?"VICTORY!":"DEFEAT";
+  document.getElementById("resultTitle").style.color=win?"#6dff6d":"#ff5b5b";
+  let txt="";
+  if(mode==="gem")txt=`Gem Grab as ${chosen.name}. Final gems — You: ${modeState.blueCarry||0}, Enemy: ${modeState.redCarry||0}.`;
+  else if(mode==="showdown")txt=`Showdown as ${chosen.name}. ${win?"You were the last brawler standing!":"You got taken out."}`;
+  else if(mode==="knockout")txt=`Knockout as ${chosen.name}. ${win?"Enemy team wiped out!":"Your team was eliminated."}`;
+  else if(mode==="hotzone")txt=`Hot Zone as ${chosen.name}. Charge — You: ${Math.floor(modeState.blue)}%, Enemy: ${Math.floor(modeState.red)}%.`;
+  else if(mode==="heist")txt=`Heist as ${chosen.name}. Safe HP — Enemy: ${Math.ceil(modeState.redSafe.hp)}, Yours: ${Math.ceil(modeState.blueSafe.hp)}.`;
+  else if(mode==="brawlball")txt=`Brawl Ball as ${chosen.name}. Goals — You: ${modeState.blue}, Enemy: ${modeState.red}.`;
+  else txt=`Bounty as ${chosen.name}. Stars — You: ${modeState.blue||0}, Enemy: ${modeState.red||0}.`;
+  document.getElementById("resultText").textContent=txt;
+  showScreen("resultScreen");
+}
+
+const screens=["titleScreen","rosterScreen","modeScreen","resultScreen","lobbyScreen"];
+function showScreen(id){ for(const s of screens){document.getElementById(s).classList.toggle("hidden",s!==id);} }
+
+// roster cards
+const cardsEl=document.getElementById("cards");
+ROSTER.forEach(def=>{
+  const stat=(v,max)=>`<i style="width:${6+44*(v/max)}px;background:${def.color}"></i>`;
+  const rar=RARITY[def.rarity]||RARITY.Starting;
+  const card=document.createElement("div");card.className="card";card.dataset.id=def.id;
+  card.style.borderColor=rar.color;
+  card.innerHTML=`
+    <div class="rarity" style="color:${rar.color}">${rar.label}</div>
+    <div class="avatar" style="background:radial-gradient(circle at 35% 30%, #fff5, ${def.color}); box-shadow:inset 0 -6px 10px rgba(0,0,0,.35), 0 0 0 3px ${rar.color}"></div>
+    <div class="cname">${def.name}</div>
+    <div class="crole">${def.role}</div>
+    <div class="bars">
+      <div class="bar"><span>HP</span>${stat(def.hp,230)}</div>
+      <div class="bar"><span>SPD</span>${stat(def.speed,4)}</div>
+      <div class="bar"><span>RNG</span>${stat(def.range,560)}</div>
+      <div class="bar"><span>REG</span>${stat(def.regen,24)}</div>
+      <div class="bar"><span style="color:#ff3d9a">SUP</span><b style="font-size:10px;color:#ff9ecb">${def.superName}</b></div>
+    </div>`;
+  card.addEventListener("click",()=>{ chosen=def;
+    document.querySelectorAll(".card").forEach(c=>c.classList.remove("sel")); card.classList.add("sel");
+    document.getElementById("toModes").disabled=false; });
+  cardsEl.appendChild(card);
+});
+
+document.getElementById("toRoster").onclick=()=>showScreen("rosterScreen");
+document.getElementById("backTitle").onclick=()=>showScreen("titleScreen");
+document.getElementById("toModes").onclick=()=>{ if(chosen)showScreen("modeScreen"); };
+document.getElementById("backRoster").onclick=()=>showScreen("rosterScreen");
+document.querySelectorAll(".modebtn").forEach(b=>b.onclick=()=>{
+  if(b.dataset.mode==="multi"){
+    if(!chosen){ showScreen("rosterScreen"); return; }
+    showScreen("lobbyScreen"); lobReset();
+  } else { mode=b.dataset.mode; startMatch(); }
+});
+document.getElementById("playAgain").onclick=()=>startMatch();
+document.getElementById("backMenu").onclick=()=>{ showScreen("titleScreen"); };
+
+showScreen("titleScreen");
+render(); loop();
+})();
+</script>
+</body>
+</html>

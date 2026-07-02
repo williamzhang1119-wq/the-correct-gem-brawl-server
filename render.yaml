@@ -1,0 +1,15 @@
+# One-click deploy config for Render (https://render.com) — free tier.
+# Push this folder to GitHub, then on Render: New → Blueprint → pick your repo.
+# Render reads this file and provisions the server automatically.
+services:
+  - type: web
+    name: gem-brawl-server
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
